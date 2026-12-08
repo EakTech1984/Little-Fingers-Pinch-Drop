@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#5C6BC0">
+<title>นิ้วน้อยหยิบหยอด</title>
+<style>
+:root{--bg:#FFF8E1;--ink:#37474F;--g1:#43A047;--g2:#1E88E5;--g3:#FB8C00;--g4:#8E24AA;--font:"Sarabun","Kanit","Leelawadee UI","Thonburi","Noto Sans Thai",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:var(--font);color:var(--ink);touch-action:none;overscroll-behavior:none}
+.screen{position:fixed;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+button{font-family:var(--font);border:0;cursor:pointer}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;gap:12px}
+.iconbtn{width:64px;height:64px;border-radius:20px;background:#fff;font-size:34px;box-shadow:0 4px 0 #0001;display:flex;align-items:center;justify-content:center}
+.title{font-size:clamp(26px,4.5vw,46px);font-weight:800;color:#5D4037;text-align:center;flex:1}
+/* home */
+#home .tiles{flex:1;display:flex;gap:4vw;align-items:center;justify-content:center;padding:2vw 4vw 5vw}
+.tile{flex:1;max-width:380px;aspect-ratio:3/4;border-radius:36px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;box-shadow:0 10px 0 #0002;transition:transform .1s}
+.tile:active{transform:scale(.96)}
+.tile .em{width:55%;aspect-ratio:1;border-radius:50%;background:#fffe;display:flex;align-items:center;justify-content:center;font-size:clamp(60px,10vw,130px)}
+.tile .lb{font-size:clamp(22px,3.4vw,38px);font-weight:800}
+.hint{position:absolute;bottom:10px;width:100%;text-align:center;font-size:15px;color:#A1887F}
+/* game area */
+#field{position:relative;flex:1;overflow:hidden;touch-action:none}
+#g1 {background:linear-gradient(#E8F5E9 0 78%,#A5D6A7 78%)}
+.fruit{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;line-height:1;transform:translate(-50%,-50%);transition:transform .15s;pointer-events:none}
+.fruit.held{transform:translate(-50%,-50%) scale(1.15);filter:drop-shadow(0 10px 6px #0004);z-index:5}
+.fruit.home{transition:left .35s,top .35s}
+.fruit.done{transition:all .4s;opacity:0;transform:translate(-50%,-10%) scale(.4)}
+#basket{position:absolute;right:4%;bottom:6%;width:26%;max-width:300px;aspect-ratio:1.25;pointer-events:none}
+#basket.glow{filter:drop-shadow(0 0 18px #FFEB3B)}
+.counter{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;flex:1}
+.counter i{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #C8E6C9;font-style:normal}
+.counter i.ok{background:#FFD54F;border-color:#FFA000}
+.finger{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;border:4px solid #1E88E580;pointer-events:none;z-index:9}
+/* trace */
+#g2{background:#F3E5F5}
+#tcv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+/* reward */
+#reward{background:radial-gradient(circle,#FFFDE7,#FFE082);align-items:center;justify-content:center;z-index:50}
+#reward .big{font-size:min(38vw,38vh);animation:pop .8s ease-out}
+#reward .txt{font-size:clamp(40px,7vw,80px);font-weight:900;color:#F57F17;animation:pop 1s ease-out}
+.conf{position:absolute;font-size:44px;animation:fall 2.6s linear forwards}
+@keyframes pop{0%{transform:scale(0) rotate(-30deg)}70%{transform:scale(1.15) rotate(8deg)}100%{transform:scale(1)}}
+@keyframes fall{from{transform:translateY(-10vh) rotate(0)}to{transform:translateY(110vh) rotate(540deg)}}
+/* teacher modal & pages */
+.modal{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;z-index:80}
+.modal.on{display:flex}
+.card{background:#fff;border-radius:24px;padding:24px 28px;width:min(92vw,760px);max-height:92vh;overflow:auto;touch-action:pan-y}
+.card h2{margin:0 0 6px;font-size:28px;color:#3949AB}
+.card p{margin:4px 0 12px;font-size:18px;color:#607D8B}
+.lv{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:10px 0}
+.lv button{border-radius:16px;padding:12px 4px;background:#E8EAF6;color:#283593;font-size:16px;line-height:1.3}
+.lv button b{display:block;font-size:34px}
+.lv button.sel{background:#3949AB;color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.row label{font-size:19px;min-width:190px;font-weight:700}
+.seg button{padding:10px 18px;border-radius:14px;background:#ECEFF1;font-size:18px;margin:2px}
+.seg button.sel{background:#3949AB;color:#fff}
+.act{padding:14px 24px;border-radius:16px;font-size:20px;font-weight:700;background:#3949AB;color:#fff}
+.act.gray{background:#ECEFF1;color:#455A64}.act.red{background:#FFEBEE;color:#C62828}
+input[type=text]{font-family:var(--font);font-size:19px;padding:8px 12px;border-radius:12px;border:2px solid #CFD8DC;-webkit-user-select:text;user-select:text}
+#log{background:#ECEFF1}
+#log .body{flex:1;overflow:auto;padding:0 20px 20px;touch-action:pan-y}
+#log canvas{width:100%;height:300px;background:#fff;border-radius:18px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;margin-top:14px;font-size:16px}
+th,td{padding:8px 10px;border-bottom:1px solid #ECEFF1;text-align:center}
+th{background:#3949AB;color:#fff;font-weight:700}
+.gearwrap{position:relative}
+.ring{position:absolute;inset:-6px;border-radius:24px;border:5px solid #3949AB;clip-path:inset(0 100% 0 0);pointer-events:none}
+.ring.go{transition:clip-path 1.5s linear;clip-path:inset(0 0 0 0)}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<section id="home" class="screen on">
+  <div class="topbar">
+    <button class="iconbtn" id="fsBtn" title="เต็มจอ">⛶</button>
+    <div class="title">นิ้วน้อยหยิบหยอด</div>
+    <div class="gearwrap"><button class="iconbtn" id="gear" title="ครู: กดค้าง 1.5 วินาที">⚙️</button><div class="ring" id="ring"></div></div>
+  </div>
+  <div class="tiles">
+    <button class="tile" style="background:var(--g3)" id="go1"><div class="em" id="homeEm">🍓</div><div class="lb">หนีบใส่ตะกร้า</div></button>
+    <button class="tile" style="background:var(--g4)" id="go2"><div class="em">✏️</div><div class="lb">ลากเส้นตามราง</div></button>
+  </div>
+  <div class="hint">ครู: กดปุ่ม ⚙️ ค้างไว้ 1.5 วินาที เพื่อเข้าหน้าตั้งค่าและบันทึกผล</div>
+</section>
+
+<!-- GAME 1 -->
+<section id="g1" class="screen">
+  <div class="topbar">
+    <button class="iconbtn" data-home>🏠</button>
+    <div class="counter" id="cnt"></div>
+    <div style="width:64px"></div>
+  </div>
+  <div id="field">
+    <svg id="basket" viewBox="0 0 250 200">
+      <path d="M30 70 Q125 -40 220 70" stroke="#6D4C41" stroke-width="12" fill="none"/>
+      <path d="M10 70 H240 L210 190 H40Z" fill="#A1887F" stroke="#6D4C41" stroke-width="6"/>
+      <path d="M30 105 H220 M38 140 H212 M45 170 H205" stroke="#8D6E63" stroke-width="5"/>
+    </svg>
+  </div>
+</section>
+
+<!-- GAME 2 -->
+<section id="g2" class="screen">
+  <div class="topbar">
+    <button class="iconbtn" data-home>🏠</button>
+    <div class="counter" id="cnt2"></div>
+    <button class="iconbtn" id="clr" title="ลบแล้วเริ่มใหม่">↺</button>
+  </div>
+  <div id="field2" style="position:relative;flex:1"><canvas id="tcv"></canvas></div>
+</section>
+
+<!-- REWARD -->
+<section id="reward" class="screen"><div class="big">⭐</div><div class="txt">เก่งมาก!</div></section>
+
+<!-- TEACHER: help-level after round -->
+<div class="modal" id="mHelp"><div class="card">
+  <h2>บันทึกของครู</h2>
+  <p id="helpSum"></p>
+  <div style="font-weight:700;font-size:19px">ระดับการช่วยเหลือในรอบนี้</div>
+  <div class="lv" id="lv"></div>
+  <div class="row"><label style="min-width:0">หมายเหตุ</label><input type="text" id="note" style="flex:1" placeholder="เช่น สนใจดี หยิบด้วยนิ้วหลายนิ้ว"></div>
+  <div class="row" style="justify-content:flex-end"><button class="act gray" id="hSkip">ข้าม</button><button class="act" id="hSave">บันทึก</button></div>
+</div></div>
+
+<!-- SETTINGS -->
+<div class="modal" id="mSet"><div class="card">
+  <h2>ตั้งค่า (สำหรับครู)</h2>
+  <p>ปรับความยากตามระดับของผู้เรียน ค่าที่ตั้งจะจำไว้ในเครื่องนี้</p>
+  <div class="row"><label>ชื่อผู้เรียน (นามสมมุติ)</label><input type="text" id="sName"></div>
+  <div class="row"><label>ขนาดเป้าหมาย</label><div class="seg" data-k="size"><button data-v="L">ใหญ่</button><button data-v="M">กลาง</button><button data-v="S">เล็ก</button></div></div>
+  <div class="row"><label>วิธีหยิบ (เกม 1)</label><div class="seg" data-k="grip"><button data-v="1">นิ้วเดียว (ฝึกเริ่มต้น)</button><button data-v="2">หนีบ 2 นิ้ว</button></div></div>
+  <div class="row"><label>จำนวนชิ้นต่อรอบ</label><div class="seg" data-k="count"><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button></div></div>
+  <div class="row"><label>ของที่ใช้หยิบ</label><div class="seg" data-k="theme"><button data-v="fruit">🍓 ผลไม้</button><button data-v="animal">🐶 สัตว์</button><button data-v="car">🚗 รถ</button><button data-v="ball">⚽ ลูกบอล</button></div></div>
+  <div class="row"><label>เส้นในเกม 2</label><div class="seg" data-k="paths"><button data-v="easy">ตรง</button><button data-v="mid">ตรง+ซิกแซก</button><button data-v="all">ทั้งหมด</button></div></div>
+  <div class="row"><label>เสียง</label><div class="seg" data-k="sound"><button data-v="1">เปิด</button><button data-v="0">ปิด</button></div></div>
+  <div class="row"><label>ถามระดับช่วยเหลือ</label><div class="seg" data-k="ask"><button data-v="1">ทุกรอบ</button><button data-v="0">ไม่ถาม</button></div></div>
+  <div class="row" style="justify-content:space-between;margin-top:16px"><button class="act gray" id="toLog">📊 ดูบันทึกผล</button><button class="act" id="sClose">เสร็จ</button></div>
+</div></div>
+
+<!-- LOG -->
+<section id="log" class="screen">
+  <div class="topbar">
+    <button class="iconbtn" data-home>🏠</button>
+    <div class="title" style="color:#283593">บันทึกผล <span id="lName" style="font-size:.6em"></span></div>
+    <div style="width:64px"></div>
+  </div>
+  <div class="body">
+    <canvas id="chart"></canvas>
+    <div class="row" style="justify-content:flex-end">
+      <button class="act" id="csv">⬇️ ส่งออก Excel (CSV)</button>
+      <button class="act red" id="wipe">ลบข้อมูลทั้งหมด</button>
+    </div>
+    <table><thead><tr><th>#</th><th>วันที่ เวลา</th><th>เกม</th><th>ขนาด</th><th>วิธีหยิบ</th><th>ชิ้น/เส้น</th><th>หยิบสำเร็จ / พยายาม</th><th>เวลา (วิ)</th><th>ระดับช่วยเหลือ</th><th>หมายเหตุ</th></tr></thead><tbody id="tb"></tbody></table>
+  </div>
+</section>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const LS="ninoi_v1";
+const store=JSON.parse(localStorage.getItem(LS)||"null")||{};
+const S=Object.assign({name:"นักเรียน ก",size:"L",grip:"1",count:"5",theme:"fruit",paths:"easy",sound:"1",ask:"1"},store.set||{});
+const LOG=store.log||[];
+function save(){localStorage.setItem(LS,JSON.stringify({set:S,log:LOG}))}
+const THEMES={fruit:["🍎","🍊","🍓","🍌","🍇","🍉","🍒","🍐","🥝","🍑"],animal:["🐶","🐱","🐰","🐻","🐼","🐸","🐷","🐵","🐥","🐮"],car:["🚗","🚕","🚙","🚌","🚑","🚒","🚓","🚜","🏎️","🚚"],ball:["⚽","🏀","🏐","🎾","⚾","🏈","🎱","🥎","🏉","🔴"]};
+const SIZE={L:.22,M:.14,S:.085}; // fraction of min(field w,h)
+const SIZE_TH={L:"ใหญ่",M:"กลาง",S:"เล็ก"};
+
+/* ---------- sound ---------- */
+let AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC}
+function tone(f,t0,d,type="sine",v=.25){const a=ac();if(!a||S.sound!=="1")return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,a.currentTime+t0);g.gain.linearRampToValueAtTime(v,a.currentTime+t0+.02);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t0+d);o.connect(g).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+d+.05)}
+const sfx={
+  pick(){tone(660,0,.12,"triangle",.2)},
+  ding(){tone(1046,0,.35,"sine",.3);tone(1568,.08,.4,"sine",.2)},
+  back(){tone(300,0,.18,"sine",.12)},
+  fanfare(){[523,659,784,1046,784,1046].forEach((f,i)=>tone(f,i*.13,.3,"triangle",.25))}
+};
+
+/* ---------- navigation ---------- */
+function show(id){$$(".screen").forEach(s=>s.classList.toggle("on",s.id===id))}
+$$("[data-home]").forEach(b=>b.onclick=()=>{stopAll();show("home")});
+function stopAll(){g1.active=false;g2.active=false}
+$("#fsBtn").onclick=()=>{const d=document.documentElement;if(!document.fullscreenElement){(d.requestFullscreen||d.webkitRequestFullscreen||function(){}).call(d)}else{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}};
+$("#homeEm").textContent=THEMES[S.theme][2];
+
+/* teacher gate: long press gear */
+(()=>{let t=null;const g=$("#gear"),r=$("#ring");
+ const start=e=>{e.preventDefault();r.classList.add("go");t=setTimeout(()=>{r.classList.remove("go");openSet()},1500)};
+ const end=()=>{clearTimeout(t);r.classList.remove("go")};
+ g.addEventListener("pointerdown",start);g.addEventListener("pointerup",end);g.addEventListener("pointerleave",end);g.addEventListener("pointercancel",end);
+})();
+
+/* ---------- GAME 1: pinch & drop ---------- */
+const g1={active:false,items:[],ptr:new Map(),held:null,att:0,ok:0,t0:0};
+function startG1(){
+  ac();show("g1");stopAll();g1.active=true;
+  const field=$("#field");field.querySelectorAll(".fruit").forEach(e=>e.remove());
+  const W=field.clientWidth,H=field.clientHeight,m=Math.min(W,H);
+  const d=Math.round(m*SIZE[S.size]);const n=+S.count;
+  const pool=THEMES[S.theme].slice().sort(()=>Math.random()-.5);
+  // place items in left 65% area without overlap
+  const items=[];let tries=0;
+  while(items.length<n&&tries<3000){tries++;
+    const x=d*.6+Math.random()*(W*.66-d*1.2), y=d*.6+Math.random()*(H*.9-d*1.2);
+    if(items.every(o=>Math.hypot(o.x-x,o.y-y)>d*1.05)) items.push({x,y});
+  }
+  g1.items=items.map((p,i)=>{const el=document.createElement("div");el.className="fruit";
+    el.style.width=el.style.height=d+"px";el.style.fontSize=(d*.82)+"px";el.textContent=pool[i%pool.length];
+    el.style.left=p.x+"px";el.style.top=p.y+"px";field.appendChild(el);
+    return {el,hx:p.x,hy:p.y,x:p.x,y:p.y,r:d/2,done:false}});
+  g1.ptr.clear();g1.held=null;g1.att=0;g1.ok=0;g1.t0=Date.now();
+  drawCounter("#cnt",n,0);
+}
+function drawCounter(sel,n,k){$(sel).innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<k?"ok":""}"></i>`).join("")}
+function hitItem(x,y){
+  let best=null,bd=1e9;
+  for(const it of g1.items){if(it.done)continue;const dd=Math.hypot(it.x-x,it.y-y);
+    const pad=Math.max(28,it.r*.35); if(dd<it.r+pad&&dd<bd){bd=dd;best=it}}
+  return best;
+}
+function fieldXY(e){const r=$("#field").getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+function inBasket(x,y){const f=$("#field").getBoundingClientRect(),b=$("#basket").getBoundingClientRect();
+  const bx=b.left-f.left,by=b.top-f.top; return x>bx-20&&x<bx+b.width+20&&y>by-b.height*.25&&y<by+b.height}
+function markers(){const field=$("#field");field.querySelectorAll(".finger").forEach(e=>e.remove());
+  for(const p of g1.ptr.values()){const d=document.createElement("div");d.className="finger";d.style.left=p.x+"px";d.style.top=p.y+"px";field.appendChild(d)}}
+const field=$("#field");
+field.addEventListener("pointerdown",e=>{if(!g1.active)return;e.preventDefault();try{field.setPointerCapture(e.pointerId)}catch(_){}
+  const p=fieldXY(e);const it=hitItem(p.x,p.y);g1.ptr.set(e.pointerId,{x:p.x,y:p.y,it});
+  const need=+S.grip;
+  if(!g1.held){
+    const on=[...g1.ptr.values()].filter(q=>q.it&&q.it===it);
+    if(it&&on.length>=need){g1.held=it;g1.att++;it.el.classList.add("held");it.el.classList.remove("home");sfx.pick();follow()}
+  }
+  markers();
+});
+field.addEventListener("pointermove",e=>{if(!g1.ptr.has(e.pointerId))return;e.preventDefault();
+  const p=fieldXY(e);const q=g1.ptr.get(e.pointerId);q.x=p.x;q.y=p.y;if(g1.held)follow();markers()});
+function follow(){const it=g1.held;const pts=[...g1.ptr.values()].filter(q=>+S.grip===1||q.it===it);if(!pts.length)return;
+  const x=pts.reduce((s,q)=>s+q.x,0)/pts.length,y=pts.reduce((s,q)=>s+q.y,0)/pts.length;
+  it.x=x;it.y=y;it.el.style.left=x+"px";it.el.style.top=y+"px";
+  $("#basket").classList.toggle("glow",inBasket(x,y))}
+function release(e){if(!g1.ptr.has(e.pointerId))return;g1.ptr.delete(e.pointerId);markers();
+  const it=g1.held;if(!it)return;
+  const still=[...g1.ptr.values()].filter(q=>q.it===it).length;
+  if(+S.grip===2&&still>=2)return;
+  g1.held=null;it.el.classList.remove("held");$("#basket").classList.remove("glow");
+  if(inBasket(it.x,it.y)){it.done=true;g1.ok++;it.el.classList.add("done");sfx.ding();
+    drawCounter("#cnt",g1.items.length,g1.ok);
+    if(g1.items.every(o=>o.done))setTimeout(()=>finish({game:"หนีบใส่ตะกร้า",n:g1.items.length,ok:g1.ok,att:g1.att,sec:Math.round((Date.now()-g1.t0)/1000)}),500);
+  }else{sfx.back();it.el.classList.add("home");it.x=it.hx;it.y=it.hy;it.el.style.left=it.hx+"px";it.el.style.top=it.hy+"px"}
+}
+field.addEventListener("pointerup",release);field.addEventListener("pointercancel",release);
+
+/* ---------- GAME 2: tracing ---------- */
+const PATHS={
+  h:{n:"เส้นนอน",f:t=>[.12+.76*t,.5]},
+  v:{n:"เส้นตั้ง",f:t=>[.5,.12+.76*t]},
+  zz:{n:"ซิกแซก",f:t=>{const k=4,u=t*k,fr=u-Math.floor(u);const up=Math.floor(u)%2===0;return [.1+.8*t,up?.65-.3*fr:.35+.3*fr]}},
+  wave:{n:"เส้นโค้ง",f:t=>[.1+.8*t,.5-.18*Math.sin(t*Math.PI*3)]},
+  circ:{n:"วงกลม",f:t=>[.5+.3*Math.cos(-Math.PI/2+t*2*Math.PI)*0.75,.5+.3*Math.sin(-Math.PI/2+t*2*Math.PI)]}
+};
+const PSET={easy:["h","v","h"],mid:["h","v","zz"],all:["h","zz","wave","circ"]};
+const g2={active:false,list:[],idx:0,pts:[],cov:[],ink:[],down:false,t0:0,last:null,lw:60};
+const cv=$("#tcv"),cx=cv.getContext("2d");
+function startG2(){ac();show("g2");stopAll();g2.active=true;g2.list=PSET[S.paths];g2.idx=0;g2.t0=Date.now();g2.done=0;setupPath()}
+function setupPath(){
+  const r=$("#field2").getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  cv.width=r.width*dpr;cv.height=r.height*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+  g2.W=r.width;g2.H=r.height;const m=Math.min(r.width,r.height);
+  g2.lw=Math.round(m*({L:.16,M:.11,S:.07}[S.size]));
+  const P=PATHS[g2.list[g2.idx]];const N=160;
+  // keep aspect: map into square-ish box for circle, full width for others
+  g2.pts=Array.from({length:N+1},(_,i)=>{const [u,v]=P.f(i/N);return [u*r.width,v*r.height]});
+  g2.cov=new Array(N+1).fill(false);g2.ink=[];g2.last=null;
+  drawCounter("#cnt2",g2.list.length,g2.idx);drawTrace();
+}
+function drawTrace(){
+  const c=cx;c.clearRect(0,0,g2.W,g2.H);
+  c.lineCap="round";c.lineJoin="round";
+  c.strokeStyle="#E1BEE7";c.lineWidth=g2.lw+16;path();c.stroke();
+  c.strokeStyle="#CE93D8";c.lineWidth=g2.lw;path();c.stroke();
+  // dashed guide
+  c.setLineDash([14,14]);c.strokeStyle="#fff";c.lineWidth=5;path();c.stroke();c.setLineDash([]);
+  // covered
+  c.strokeStyle="#8E24AA";c.lineWidth=g2.lw*.55;
+  for(let i=1;i<g2.pts.length;i++)if(g2.cov[i]&&g2.cov[i-1]){c.beginPath();c.moveTo(...g2.pts[i-1]);c.lineTo(...g2.pts[i]);c.stroke()}
+  // start & end
+  const s=g2.pts[0],e=g2.pts[g2.pts.length-1];
+  c.fillStyle="#43A047";c.beginPath();c.arc(s[0],s[1],g2.lw*.45,0,7);c.fill();
+  c.font=`${g2.lw*1.1}px sans-serif`;c.textAlign="center";c.textBaseline="middle";c.fillText("⭐",e[0],e[1]+ (g2.list[g2.idx]==="circ"?-g2.lw*.9:0));
+  // ink
+  c.strokeStyle="#5D4037";c.lineWidth=Math.max(6,g2.lw*.18);
+  for(const st of g2.ink){c.beginPath();st.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke()}
+}
+function path(){cx.beginPath();g2.pts.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]))}
+function cvXY(e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+function cover(p){const tol=g2.lw*.6;let hit=false;
+  // must progress roughly in order: only allow covering points up to (max covered index + window)
+  let maxI=-1;g2.cov.forEach((v,i)=>{if(v)maxI=i});
+  const lim=maxI+Math.max(12,g2.pts.length*.12);
+  g2.pts.forEach((q,i)=>{if(i<=lim&&Math.hypot(q[0]-p[0],q[1]-p[1])<tol){if(!g2.cov[i]){g2.cov[i]=true}hit=true}});
+  return hit}
+let ptrId=null;
+cv.addEventListener("pointerdown",e=>{if(!g2.active||ptrId!==null)return;e.preventDefault();ptrId=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  const p=cvXY(e);g2.ink.push([p]);cover(p);drawTrace()});
+let lastTick=0;
+cv.addEventListener("pointermove",e=>{if(e.pointerId!==ptrId)return;e.preventDefault();const p=cvXY(e);
+  const st=g2.ink[g2.ink.length-1];const lp=st[st.length-1];
+  // interpolate for fast strokes
+  const steps=Math.ceil(Math.hypot(p[0]-lp[0],p[1]-lp[1])/6);
+  for(let k=1;k<=steps;k++){const q=[lp[0]+(p[0]-lp[0])*k/steps,lp[1]+(p[1]-lp[1])*k/steps];st.push(q);cover(q)}
+  const now=Date.now();if(now-lastTick>90){const pct=g2.cov.filter(Boolean).length/g2.cov.length;tone(300+pct*700,0,.06,"sine",.06);lastTick=now}
+  drawTrace();check()});
+function up(e){if(e.pointerId!==ptrId)return;ptrId=null;check()}
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+$("#clr").onclick=()=>{g2.cov.fill(false);g2.ink=[];drawTrace()};
+function check(){if(!g2.active)return;const pct=g2.cov.filter(Boolean).length/g2.cov.length;
+  if(pct>=.85&&g2.cov[g2.cov.length-1]&&!g2.lock){g2.lock=true;sfx.ding();ptrId=null;
+    setTimeout(()=>{g2.lock=false;g2.idx++;
+      if(g2.idx>=g2.list.length){finish({game:"ลากเส้นตามราง",n:g2.list.length,ok:g2.list.length,att:g2.list.length,sec:Math.round((Date.now()-g2.t0)/1000),paths:g2.list.map(k=>PATHS[k].n).join(", ")})}
+      else setupPath()},600)}}
+
+/* ---------- reward & logging ---------- */
+let pending=null;
+function finish(r){stopAll();pending=Object.assign({ts:Date.now(),size:S.size,grip:r.game==="หนีบใส่ตะกร้า"?(S.grip==="2"?"หนีบ 2 นิ้ว":"นิ้วเดียว"):"ปากกา/นิ้ว",help:null,note:""},r);
+  show("reward");sfx.fanfare();const R=$("#reward");R.querySelectorAll(".conf").forEach(e=>e.remove());
+  const em=["⭐","🌟","🎉","✨","🎈",THEMES[S.theme][0]];
+  for(let i=0;i<26;i++){const c=document.createElement("div");c.className="conf";c.textContent=em[i%em.length];c.style.left=Math.random()*100+"vw";c.style.animationDelay=Math.random()*.8+"s";R.appendChild(c)}
+  R.querySelector(".big").style.animation="none";void R.offsetWidth;R.querySelector(".big").style.animation="";
+  setTimeout(()=>{if(S.ask==="1")openHelp();else{commit();show("home")}},3200)}
+const HELP=["จับมือทำทั้งหมด","จับมือ/จัดนิ้วบางส่วน","สาธิตให้ดู","บอก/ชี้","ทำได้เอง"];
+$("#lv").innerHTML=HELP.map((h,i)=>`<button data-v="${i+1}"><b>${i+1}</b>${h}</button>`).join("");
+$$("#lv button").forEach(b=>b.onclick=()=>{$$("#lv button").forEach(x=>x.classList.toggle("sel",x===b))});
+function openHelp(){$$("#lv button").forEach(x=>x.classList.remove("sel"));$("#note").value="";
+  const p=pending;$("#helpSum").textContent=`${p.game} · ขนาด${SIZE_TH[p.size]} · ${p.game==="หนีบใส่ตะกร้า"?`หยิบสำเร็จ ${p.ok} จาก ${p.att} ครั้ง`:`ลากครบ ${p.n} เส้น`} · ใช้เวลา ${p.sec} วินาที`;
+  $("#mHelp").classList.add("on")}
+$("#hSave").onclick=()=>{const s=$("#lv .sel");pending.help=s?+s.dataset.v:null;pending.note=$("#note").value.trim();commit();$("#mHelp").classList.remove("on");show("home")};
+$("#hSkip").onclick=()=>{commit();$("#mHelp").classList.remove("on");show("home")};
+function commit(){if(pending){LOG.push(pending);pending=null;save()}}
+
+/* ---------- settings ---------- */
+function openSet(){$("#sName").value=S.name;$$(".seg").forEach(sg=>{const k=sg.dataset.k;sg.querySelectorAll("button").forEach(b=>b.classList.toggle("sel",b.dataset.v===S[k]))});$("#mSet").classList.add("on")}
+$$(".seg").forEach(sg=>sg.querySelectorAll("button").forEach(b=>b.onclick=()=>{S[sg.dataset.k]=b.dataset.v;sg.querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));save()}));
+$("#sClose").onclick=()=>{S.name=$("#sName").value.trim()||"นักเรียน ก";save();$("#homeEm").textContent=THEMES[S.theme][2];$("#mSet").classList.remove("on")};
+$("#toLog").onclick=()=>{$("#sClose").onclick();openLog()};
+
+/* ---------- log page ---------- */
+function fmt(ts){const d=new Date(ts);return d.toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"2-digit"})+" "+d.toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"})}
+function openLog(){show("log");$("#lName").textContent="· "+S.name;
+  $("#tb").innerHTML=LOG.map((r,i)=>`<tr><td>${i+1}</td><td>${fmt(r.ts)}</td><td>${r.game}</td><td>${SIZE_TH[r.size]}</td><td>${r.grip}</td><td>${r.n}${r.paths?`<br><small>${r.paths}</small>`:""}</td><td>${r.game==="หนีบใส่ตะกร้า"?`${r.ok} / ${r.att}`:"-"}</td><td>${r.sec}</td><td>${r.help??"-"}</td><td>${(r.note||"").replace(/</g,"&lt;")}</td></tr>`).reverse().join("")||`<tr><td colspan="10" style="padding:30px;color:#90A4AE">ยังไม่มีข้อมูล</td></tr>`;
+  requestAnimationFrame(drawChart)}
+function drawChart(){const c=$("#chart"),r=c.getBoundingClientRect(),dpr=devicePixelRatio||1;c.width=r.width*dpr;c.height=r.height*dpr;const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);
+  const W=r.width,H=r.height,L=56,R=20,T=40,B=40;g.clearRect(0,0,W,H);g.font="15px sans-serif";g.fillStyle="#37474F";
+  g.font="bold 17px sans-serif";g.fillText("ระดับการช่วยเหลือรายรอบ (5 = ทำได้เอง)",L,24);g.font="14px sans-serif";
+  for(let v=1;v<=5;v++){const y=T+(H-T-B)*(1-(v-1)/4);g.strokeStyle="#ECEFF1";g.beginPath();g.moveTo(L,y);g.lineTo(W-R,y);g.stroke();g.fillStyle="#78909C";g.textAlign="right";g.fillText(v,L-10,y+5)}
+  const yc=T+(H-T-B)*(1-(3.51-1)/4);g.setLineDash([7,5]);g.strokeStyle="#E53935";g.lineWidth=2;g.beginPath();g.moveTo(L,yc);g.lineTo(W-R,yc);g.stroke();g.setLineDash([]);g.fillStyle="#E53935";g.textAlign="right";g.fillText("เกณฑ์ 3.51",W-R,yc-6);
+  const pts=LOG.map((r,i)=>[i,r.help]).filter(p=>p[1]);
+  if(!pts.length){g.fillStyle="#90A4AE";g.textAlign="center";g.fillText("ยังไม่มีข้อมูลระดับการช่วยเหลือ",W/2,H/2);return}
+  const n=Math.max(LOG.length-1,1),X=i=>L+(W-L-R)*(LOG.length===1?.5:i/n),Y=v=>T+(H-T-B)*(1-(v-1)/4);
+  g.strokeStyle="#43A047";g.lineWidth=3;g.beginPath();pts.forEach((p,k)=>k?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.stroke();
+  pts.forEach(p=>{g.fillStyle=LOG[p[0]].game==="หนีบใส่ตะกร้า"?"#FB8C00":"#8E24AA";g.beginPath();g.arc(X(p[0]),Y(p[1]),6,0,7);g.fill()});
+  g.textAlign="center";g.fillStyle="#78909C";const step=Math.ceil(LOG.length/12);LOG.forEach((_,i)=>{if(i%step===0)g.fillText("รอบ "+(i+1),X(i),H-14)});
+  g.textAlign="left";g.fillStyle="#FB8C00";g.fillText("● หนีบใส่ตะกร้า",W-260,24);g.fillStyle="#8E24AA";g.fillText("● ลากเส้น",W-120,24)}
+$("#csv").onclick=()=>{const head=["ลำดับ","วันที่เวลา","ผู้เรียน","เกม","ขนาด","วิธีหยิบ","จำนวนชิ้นหรือเส้น","เส้นที่ลาก","หยิบสำเร็จ","จำนวนครั้งที่พยายาม","เวลา(วินาที)","ระดับการช่วยเหลือ","หมายเหตุ"];
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const rows=LOG.map((r,i)=>[i+1,fmt(r.ts),S.name,r.game,SIZE_TH[r.size],r.grip,r.n,r.paths||"",r.ok,r.att,r.sec,r.help??"",r.note||""].map(q).join(","));
+  const blob=new Blob(["﻿"+[head.map(q).join(","),...rows].join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`บันทึกผล_นิ้วน้อยหยิบหยอด_${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove()};
+$("#wipe").onclick=()=>{if(confirm("ลบบันทึกผลทั้งหมดในเครื่องนี้? (ควรส่งออก Excel ก่อน)")){LOG.length=0;save();openLog()}};
+
+$("#go1").onclick=startG1;$("#go2").onclick=startG2;
+addEventListener("resize",()=>{if(g2.active)setupPath();if($("#log").classList.contains("on"))drawChart()});
+document.addEventListener("gesturestart",e=>e.preventDefault());
+document.addEventListener("contextmenu",e=>e.preventDefault());
+</script>
+</body>
+</html>
